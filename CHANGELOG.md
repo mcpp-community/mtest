@@ -19,6 +19,11 @@
   starts. The doctest adapter's own test checks it under `mcpp test`.
 - The conformance suite holds an implementation below level 3 that expresses `expected to fail` to
   its `xfail`; the doctest fixture expresses it.
+- `e2e::session` can be default-constructed. Its default constructor was defaulted in the interface
+  unit, which made every importer that default-constructs a session instantiate, under MSVC's
+  STL, the destructor of its `unique_ptr<state>` with `state` incomplete: a compile error. It is
+  declared in the interface and defined in `e2e.cpp`, beside the destructor and the move
+  constructor; a case constructs one and checks it holds nothing.
 - CI builds and tests with mcpp 2026.11.22.1 and xlings 2026.11.21.1, the xlings that release
   bundles (`.github/versions.env`).
 

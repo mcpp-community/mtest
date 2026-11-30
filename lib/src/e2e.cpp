@@ -497,7 +497,11 @@ session session::start(command c) {
     return s;
 }
 
-session::session(session&&) noexcept = default;
+// Defined here, not defaulted in the interface: the default constructor of a
+// class holding unique_ptr<state> with state incomplete instantiates the
+// pointer's destructor in the importer under MSVC's STL (sizeof an incomplete
+// type), so a program could not default-construct a session at all.
+session::session() = default;
 session& session::operator=(session&&) noexcept = default;
 session::~session() {
     if (s_ && s_->started && s_->proc.valid()) {

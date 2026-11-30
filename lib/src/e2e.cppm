@@ -122,7 +122,7 @@ public:
     // whose `started()` is false and whose transcript says why.
     static session start(command c);
 
-    session() = default;
+    session();
     session(session&&) noexcept;
     session& operator=(session&&) noexcept;
     session(const session&) = delete;

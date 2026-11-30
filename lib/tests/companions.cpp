@@ -329,7 +329,7 @@ int main(int argc, char** argv) {
         expect(contains(s.transcript(), "[sent] one"));
     };
     "a session default-constructed holds nothing"_test[kind::e2e] = [] {
-        e2e::session s; // an importer could not even write this line under MSVC's STL
+        e2e::session s;  // an importer could not even write this line under MSVC's STL
         expect(!s.started());
         expect(!s.timed_out());
         expect(s.pending().empty());

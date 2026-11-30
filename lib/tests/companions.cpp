@@ -328,6 +328,12 @@ int main(int argc, char** argv) {
         expect(eq(r.status, 7));
         expect(contains(s.transcript(), "[sent] one"));
     };
+    "a session default-constructed holds nothing"_test[kind::e2e] = [] {
+        e2e::session s; // an importer could not even write this line under MSVC's STL
+        expect(!s.started());
+        expect(!s.timed_out());
+        expect(s.pending().empty());
+    };
     "a session whose program ended says so"_test[kind::e2e] = [] {
         auto self = self_command();
         expect(fatal(!self.empty()));

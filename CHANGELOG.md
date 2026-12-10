@@ -1,7 +1,12 @@
 # Changelog
 
-## [0.11.4] - 2026-11-23
+## [0.11.4] - 2026-12-11
 
+- **A message can be a callable, called only when the expectation failed.** `expect(...) << x`
+  evaluates `x` where it stands, held or not: a message with a side effect (ending a session under
+  test) ran on every pass. `<< [&] { return ...; }` is called only on a failure; the guide says so.
+- **`current_case_failed()`**: whether the running case has a failed expectation so far, so a
+  fixture can keep what explains a non-fatal failure.
 - **The doctest adapter reports what doctest knows** (#29). Identifiers are distinct in a program
   (P3.2): of two cases with one name, in doctest's order (file, then line), the later is
   `<suite>/<name>#2`, and `--split case` gives each its process. A case decorated `should_fail` or

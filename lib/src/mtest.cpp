@@ -1383,6 +1383,12 @@ std::string current_case() {
     return s.stack.empty() || s.stack.back().scope ? std::string{} : s.stack.back().id;
 }
 
+bool current_case_failed() {
+    auto& s = the();
+    std::lock_guard g(s.lock);
+    return !s.stack.empty() && !s.stack.back().scope && s.stack.back().failed;
+}
+
 // The case an event of the running code states: the running case when it is reported, else none.
 // A step, an artifact, a metric or a fixture of a case that runs as a scope would otherwise name a
 // case the runner never saw begin, and the runner holds such a case as one that did not end.

@@ -67,7 +67,11 @@ E2E cli{"cli", resource{"serial:home"}, timeout{std::chrono::minutes{2}}, [] { /
 | `expect(throws<E>([] { ... }))`, `nothrow` | the body throws `E` (any exception for `throws<>`), or nothing |
 | `expect(fatal(...))` | as above, and the case ends at a failure |
 
-`<< "text"` adds a message, formed only when the expectation failed. `skip("why")` ends a case as
+`<< "text"` adds a message, formed only when the expectation failed. Its operand is evaluated
+where it stands, held or not (there is no macro to defer it): a message that costs something or
+changes something (ends a session, writes a file) is a callable, `<< [&] { return d.transcript(); }`,
+called only when the expectation failed. `current_case_failed()` says whether the running case has
+a failed expectation so far (a fixture keeps what explains it). `skip("why")` ends a case as
 skipped, `fail("why")` as failed.
 
 ## Attributes

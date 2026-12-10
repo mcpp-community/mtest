@@ -75,5 +75,24 @@ int main() {
     "a case expected to fail"_test[expect_failure{"the expectation is false on purpose"}] = [] {
         expect(false);
     };
+    "a callable message is called only when the expectation failed"_test = [] {
+        int calls = 0;
+        expect(true) << [&] {
+            ++calls;
+            return std::string("not formed");
+        };
+        expect(eq(calls, 0)) << "a held expectation calls no message";
+        expect(!current_case_failed());
+    };
+    "a failed expectation calls its message and the case knows it failed"_test[expect_failure{
+        "the expectation is false on purpose"}] = [] {
+        int calls = 0;
+        expect(false) << [&] {
+            ++calls;
+            return std::string("formed");
+        };
+        expect(eq(calls, 1));
+        expect(current_case_failed());
+    };
     return report();
 }

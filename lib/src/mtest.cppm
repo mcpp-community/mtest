@@ -457,6 +457,9 @@ inline fatal_condition fatal(comparison c) {
 }
 
 // The report of one expectation; a message is appended with <<, and is formed only when it failed.
+// An operand is evaluated where the expression stands, held or not; a callable with no argument
+// (`<< [&] { return session.transcript(); }`) is called only when the expectation failed, so a
+// message that costs something or changes something is given that way.
 class expectation {
 public:
     expectation(comparison value, bool is_fatal, std::source_location where);
@@ -467,7 +470,9 @@ public:
     template <class T>
     expectation& operator<<(const T& value) {
         if (!held_) {
-            if constexpr (std::is_convertible_v<const T&, std::string_view>)
+            if constexpr (std::is_invocable_v<const T&>)
+                return *this << std::invoke(value);
+            else if constexpr (std::is_convertible_v<const T&, std::string_view>)
                 message_ += std::string_view(value);
             else
                 message_ += detail::show(value);
@@ -846,6 +851,9 @@ private:
 std::uint64_t seed();
 // The identifier of the case that runs now; empty outside a case.
 std::string current_case();
+// Whether an expectation of the case that runs now has failed so far (a fatal one ends it; this
+// answers for the others): a fixture keeps what explains a failure. False outside a case.
+bool current_case_failed();
 // What the running case has left of the time it may run: the earliest end of its own `timeout` and
 // of each scope's around it, each counted from when it began; nothing when none states one, or
 // outside a case (0.11.1). mcpplibs.mtest.e2e holds each command to it, less what ending the

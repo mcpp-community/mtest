@@ -1111,6 +1111,19 @@ printf ')" + header +
         expect(eq(j["cases"]["2_skips.sh"].get<std::string>(), std::string("uncovered")));
         expect(eq(j["cases"]["3_owed.sh"].get<std::string>(), std::string("owed")));
     };
+    "coverage judges the programs the request selects"_test[kind::e2e] = [&] {
+        auto root = project({{"1_ok.sh", "exit 0\n"},
+                             {"2_skips.sh", "echo 'SKIP: nothing here'; exit 77\n"},
+                             {"mtest.toml", discovered}});
+        (void)mtest(root, {"run", "--json", "--group", "g3"});
+        expect(eq(mtest(root, {"ci", "coverage", "--group", "g3", "--json"}).status, 1));
+        auto r =
+            mtest(root, {"ci", "coverage", "--group", "g3", "--exclude-program", "2_*", "--json"});
+        expect(eq(r.status, 0)) << r.out;
+        auto j = json_of(r);
+        expect(!j["cases"].contains("2_skips.sh")) << j.dump();
+        expect(eq(j["cases"]["1_ok.sh"].get<std::string>(), std::string("ran")));
+    };
     "a debt entry for a program that ran fails the check"_test[kind::e2e] = [&] {
         auto root = project({{"1_ok.sh", "exit 0\n"},
                              {"debt.tsv", "1_ok.sh\tno host has it\n"},

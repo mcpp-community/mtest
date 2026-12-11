@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.11.5] - 2026-12-11
+
+- **`mtest ci coverage` judges the programs the request selects.** It took `--program`,
+  `--exclude-program` and `--exclude-tag` and applied none of them, so a program another job runs
+  (its discovered copy only skips here) could not be left out of one host's check. A program is
+  judged when `--program` (if given) names it, no `--exclude-program` names it, and none of its own
+  tags is an `--exclude-tag` (a case's tags are not known to coverage).
+
 ## [0.11.4] - 2026-12-11
 
 - **A message can be a callable, called only when the expectation failed.** `expect(...) << x`

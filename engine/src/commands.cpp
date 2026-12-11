@@ -1663,7 +1663,29 @@ answer cmd_ci(const std::filesystem::path& cwd, const json& p) {
         if (!programs)
             return programs.error();
         if (action == "coverage") {
-            auto c = ci_coverage(ctx->cfg, *programs, all);
+            // The programs judged are the ones the request selects: --program, --exclude-program
+            // and a program's own tags against --exclude-tag (a case's tags are not known here).
+            auto sel = selection_of(*ctx, p);
+            if (!sel)
+                return sel.error();
+            auto matches = [](const std::vector<std::string>& globs, const std::string& name) {
+                return std::ranges::any_of(globs, [&](const std::string& g) {
+                    return glob_match(g, name);
+                });
+            };
+            std::vector<program_spec> judged;
+            for (const auto& prog : *programs) {
+                if (!sel->programs.empty() && !matches(sel->programs, prog.name))
+                    continue;
+                if (matches(sel->exclude_programs, prog.name))
+                    continue;
+                if (std::ranges::any_of(prog.tags, [&](const std::string& t) {
+                        return std::ranges::find(sel->exclude_tags, t) != sel->exclude_tags.end();
+                    }))
+                    continue;
+                judged.push_back(prog);
+            }
+            auto c = ci_coverage(ctx->cfg, judged, all);
             return {c.status, c.data, c.text};
         }
         auto sel = selection_of(*ctx, p);
@@ -2011,7 +2033,7 @@ json catalog() {
         plain({{"out", {{"type", "string"}}},
                {"argv", {{"type", "array"}, {"items", {{"type", "string"}}}}}}),
         true);
-    return {{"schema", "mtest.catalog/1"}, {"version", "0.11.4"}, {"tools", tools}};
+    return {{"schema", "mtest.catalog/1"}, {"version", "0.11.5"}, {"tools", tools}};
 }
 
 }  // namespace mcpplibs::mtest::engine

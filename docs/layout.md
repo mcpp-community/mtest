@@ -15,6 +15,7 @@ tests/
   bench/      measurements                                            Bench
   *.cpp       a file directly in tests/ is a unit test
   <kind>/<data>/   what a kind's cases read: fixtures, golden files, tasks
+  ledgers/    the requirements cases must meet, a file a ledger       [ledger.*]
 ```
 
 The kind a case has is decided in this order:
@@ -61,6 +62,20 @@ Bench startup{"startup", at_most{"ready", 15}, resource{"machine"}, [] {
   what every case of that kind has, and the static manifest reads it as its base's kind, in the file
   or in a module or header the project's tests share.
 - **A body returns nothing**: a case ends at its end, at `return;`, at `skip()` or at `fail()`.
+
+## The requirements
+
+What a project promises is a ledger's (`[ledger.<name>]` of `mtest.toml`): one requirement a line of
+`tests/ledgers/<name>.txt`, what it promises in the `#` lines above it. A case meets a requirement by
+stating its clause (`clause{"ID"}`) and passing; one not met yet is waived with its reason
+(`[[ledger.<name>.waiver]]`), and the waiver goes when a case meets it. A requirement only one
+system can meet is in a ledger of its own with `hosts`; the requirements of cases a run may leave
+out, in one with their `tags`.
+
+```
+# the runner reports exit code, stdout and stderr
+TK-RUN
+```
 
 ## The data
 

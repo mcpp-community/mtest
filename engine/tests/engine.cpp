@@ -319,6 +319,30 @@ int main() {
             auto excused = json_of(mtest(root, {"gate", "--set", "full", "--json"}));
             expect(excused["pass"].get<bool>()) << excused.dump();
         };
+    "a group's gate is its runs' together, a shared reason said once"_test[kind::e2e] = [] {
+        auto root = project({{"mtest.toml", "[programs.b]\ncommand = [\"bash\", "
+                                            "\"b.sh\"]\n[ledger.spec]\nfile = \"reqs.txt\"\n"},
+                             {"reqs.txt", "R1\nR2\n"},
+                             {"b.sh", script({"a:ok --clause R1"})}});
+        (void)mtest(root, {"run", "--group", "g9"});
+        (void)mtest(root, {"run", "--group", "g9"});
+        auto missing = mtest(root, {"gate", "--group", "g9", "--set", "full", "--json"});
+        expect(eq(missing.status, 1)) << missing.out;
+        auto j = json_of(missing);
+        expect(eq(j["runs"].size(), std::size_t{2})) << j.dump();
+        expect(eq(j["reasons"].size(), std::size_t{1}))
+            << "the ledger's reason, once: " << j.dump();
+        expect(contains(j.dump(), "R2 has no passing case")) << j.dump();
+        // The other run of the group meets it: a requirement is met by a passing case of the group.
+        (void)mcpplibs::os::fs::write(root / "b.sh",
+                                      script({"a:ok --clause R1", "b:ok --clause R2"}));
+        (void)mtest(root, {"run", "--group", "g9"});
+        auto met = mtest(root, {"gate", "--group", "g9", "--set", "full", "--json"});
+        expect(eq(met.status, 0)) << met.out;
+        expect(eq(json_of(met)["runs"].size(), std::size_t{3}));
+        expect(eq(mtest(root, {"gate", "--group", "nobody", "--json"}).status, 2))
+            << "no run of that group";
+    };
     "a program is told the run's budget and the slot held for it"_test[kind::e2e] = [] {
         auto root = project(
             {{"mtest.toml", "[programs.b]\ncommand = [\"bash\", \"b.sh\"]\n"},

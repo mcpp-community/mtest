@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.11.6] - 2026-12-12
+
+- **`mtest gate --group G`: a group's gate.** The jobs of one CI run are one group (`--group`,
+  `MTEST_GROUP`), and a gate judged one run: a report job that collected them had to judge each run
+  and combine the answers itself. With `--group`, every stored run of the group is judged and the
+  group passes when each does; a reason the runs share (a ledger's requirement, which each run
+  judges over the whole group) is said once, and `gates` holds each run's own answer. `--group`
+  beside `--run` is a usage error.
+
 ## [0.11.5] - 2026-12-11
 
 - **`mtest ci coverage` judges the programs the request selects.** It took `--program`,

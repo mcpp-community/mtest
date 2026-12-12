@@ -1154,6 +1154,50 @@ answer cmd_gate(const std::filesystem::path& cwd, const json& p) {
     auto ctx = open(cwd);
     if (!ctx)
         return ctx.error();
+    // A GROUP'S GATE (0.11.6): every stored run of the group -- the jobs of one CI run, collected
+    // -- judged as the one gate of the group. It passes when each run's does; a reason the runs
+    // share (a ledger's, which each run judges over the whole group) is said once.
+    if (auto group = text_of(p, "group"); !group.empty()) {
+        if (!text_of(p, "run").empty())
+            return usage("gate: --group and --run name the runs two ways; give one");
+        auto all = runs_of(*ctx, p);
+        if (!all)
+            return all.error();
+        json reasons = json::array(), notes = json::array(), ids = json::array(),
+             gates = json::array();
+        std::set<std::string> said, noted;
+        bool pass = true;
+        std::string cancelled;
+        for (const auto& r : *all) {
+            const auto set = text_of(p, "set", r.set.empty() ? "full" : r.set);
+            auto g = gate(ctx->cfg, ctx->st, r, set);
+            pass = pass && g["pass"].get<bool>();
+            if (!g["pass"].get<bool>() && g["reasons"].empty() && cancelled.empty())
+                cancelled = r.id;
+            for (const auto& x : g["reasons"])
+                if (said.insert(x.get<std::string>()).second)
+                    reasons.push_back(x);
+            for (const auto& x : g["notes"])
+                if (noted.insert(x.get<std::string>()).second)
+                    notes.push_back(x);
+            ids.push_back(r.id);
+            gates.push_back(std::move(g));
+        }
+        const auto conclusion =
+            pass ? std::format("the gate passes for group {} ({} runs)", group, ids.size())
+                 : std::format("the gate fails for group {}: {}", group,
+                               reasons.empty() ? std::format("run {} was cancelled", cancelled)
+                                               : reasons.front().get<std::string>());
+        json g{{"group", group},          {"runs", ids},    {"pass", pass},
+               {"reasons", reasons},      {"notes", notes}, {"gates", gates},
+               {"conclusion", conclusion}};
+        std::string text = conclusion + "\n";
+        for (const auto& x : reasons)
+            text += "  " + x.get<std::string>() + "\n";
+        for (const auto& x : notes)
+            text += "  note: " + x.get<std::string>() + "\n";
+        return {pass ? 0 : 1, g, text};
+    }
     auto r = run_named(*ctx, p);
     if (!r)
         return r.error();
@@ -1968,8 +2012,14 @@ json catalog() {
         with({{"format", {{"enum", {"json", "dot", "mermaid", "gantt"}}}},
               {"run", run_id["run"]},
               {"max_nodes", {{"type", "integer"}}}}));
-    add("gate", "A set's gate on a run: failures, budget, bench verdicts.",
-        plain({{"run", run_id["run"]}, {"set", {{"type", "string"}}}}));
+    add("gate",
+        "A set's gate on a run, or on every run of a group (0.11.6): failures, budget, ledgers, "
+        "bench verdicts.",
+        plain({{"run", run_id["run"]},
+               {"set", {{"type", "string"}}},
+               {"group",
+                {{"type", "string"},
+                 {"description", "judge every stored run of this group as one gate"}}}}));
     add("quarantine",
         "List, add or remove quarantined cases (their failures do not fail a run until a date).",
         plain({{"action", {{"enum", {"list", "add", "remove"}}}},
@@ -2033,7 +2083,7 @@ json catalog() {
         plain({{"out", {{"type", "string"}}},
                {"argv", {{"type", "array"}, {"items", {{"type", "string"}}}}}}),
         true);
-    return {{"schema", "mtest.catalog/1"}, {"version", "0.11.5"}, {"tools", tools}};
+    return {{"schema", "mtest.catalog/1"}, {"version", "0.11.6"}, {"tools", tools}};
 }
 
 }  // namespace mcpplibs::mtest::engine

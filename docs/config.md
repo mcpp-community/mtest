@@ -152,13 +152,20 @@ reason = "builds a platform's runtime for three configurations"
 # the runs of its group, by a passing case's clause (`evidence = "clauses"`, P6.4) or by an item of
 # the product's surface a passing case used (`evidence = "exercised"`, P5.6), or be excused by a
 # waiver. `mtest gate` judges it for a set that runs every case (a part leaves unmet what the other
-# cases meet) and `mtest report --sections ledgers` writes its table.
+# cases meet) and `mtest report --sections ledgers` writes its table. `hosts` and `tags` (0.11.6)
+# say where its evidence is: a group with no run on one of the hosts (MTEST_HOST, else the system),
+# or whose runs all left out its tags (`--exclude-tag`, `--tag` naming others), does not judge it
+# and says so.
 [ledger.surface]
 command  = ["${MCPP}", "emit", "surface"]
 evidence = "exercised"
 [[ledger.surface.waiver]]
 item   = "flag build --no-cache"
 reason = "no case can observe it apart from the cache's"
+
+[ledger.windows]
+file  = "tests/windows-requirements.txt"
+hosts = ["windows"]                     # met by the runs on windows; another host's gate skips it
 
 [sets.fast]                             # sets.md
 tags    = ["fast"]

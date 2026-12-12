@@ -394,6 +394,53 @@ std::expected<std::vector<std::string>, std::string> requirements(const config& 
     return out;
 }
 
+// Why the runs of a group cannot judge a ledger, if they cannot (0.11.6): none ran on a host its
+// `hosts` names, or each left out every tag of its `tags` (`--exclude-tag`, or `--tag` naming
+// others).
+std::optional<std::string> unjudged(const ledger_spec& l, const std::vector<run_record>& runs) {
+    const auto host_of = [](const run_record& r) { return r.host.empty() ? r.system : r.host; };
+    if (!l.hosts.empty() && std::ranges::none_of(runs, [&](const run_record& r) {
+            return std::ranges::contains(l.hosts, host_of(r));
+        })) {
+        std::set<std::string> ran;
+        for (const auto& r : runs)
+            ran.insert(host_of(r));
+        std::string on, here;
+        for (const auto& h : l.hosts)
+            on += (on.empty() ? "" : ", ") + h;
+        for (const auto& h : ran)
+            here += (here.empty() ? "" : ", ") + h;
+        return std::format("ledger {} is judged on {}; these runs were on {}", l.name, on, here);
+    }
+    if (l.tags.empty())
+        return std::nullopt;
+    const auto selected = [&](const run_record& r) {
+        auto p = json::parse(r.selection, nullptr, false);
+        const auto words = [&](const char* key) {
+            std::vector<std::string> out;
+            if (p.is_object())
+                if (auto it = p.find(key); it != p.end() && it->is_array())
+                    for (const auto& w : *it)
+                        if (w.is_string())
+                            out.push_back(w.get<std::string>());
+            return out;
+        };
+        const auto only = words("tag"), left = words("exclude_tag");
+        return std::ranges::any_of(l.tags, [&](const std::string& t) {
+            return !std::ranges::contains(left, t) &&
+                   (only.empty() || std::ranges::contains(only, t));
+        });
+    };
+    if (std::ranges::none_of(runs, selected)) {
+        std::string tags;
+        for (const auto& t : l.tags)
+            tags += (tags.empty() ? "" : ", ") + t;
+        return std::format("ledger {} is met by the cases tagged {}, which these runs left out",
+                           l.name, tags);
+    }
+    return std::nullopt;
+}
+
 }  // namespace
 
 json ledger_table(const config& c, const store& s, const run_record& r) {
@@ -407,6 +454,11 @@ json ledger_table(const config& c, const store& s, const run_record& r) {
                     for (const auto& item : l.evidence == "exercised" ? cr.exercised : cr.clauses)
                         covered.insert(item);
         json one = {{"ledger", l.name}, {"evidence", l.evidence}};
+        if (auto why = unjudged(l, all)) {
+            one["unjudged"] = *why;
+            out.push_back(std::move(one));
+            continue;
+        }
         auto reqs = requirements(c, l);
         if (!reqs) {
             one["error"] = reqs.error();
@@ -499,6 +551,10 @@ json gate(const config& c, const store& s, const run_record& r, std::string_view
     for (const auto& l : every_case ? ledger_table(c, s, r) : json::array()) {
         if (l.contains("error")) {
             reasons.push_back(l["error"].get<std::string>());
+            continue;
+        }
+        if (l.contains("unjudged")) {
+            notes.push_back(l["unjudged"]);
             continue;
         }
         for (const auto& m : l["missing"])

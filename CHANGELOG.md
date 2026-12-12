@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.11.6] - 2026-12-12
+
+- **`mtest gate --group G`: a group's gate.** The jobs of one CI run are one group (`--group`,
+  `MTEST_GROUP`), and a gate judged one run: a report job that collected them had to judge each run
+  and combine the answers itself. With `--group`, every stored run of the group is judged and the
+  group passes when each does; a reason the runs share (a ledger's requirement, which each run
+  judges over the whole group) is said once, and `gates` holds each run's own answer. `--group`
+  beside `--run` is a usage error.
+- **A ledger says where its evidence is: `hosts` and `tags`.** A requirement only one system can
+  meet was judged by every system's gate, and the requirements of cases a run leaves out
+  (`--exclude-tag`) by a gate that could not meet them: a project kept them out of the ledger with
+  a command of its own. A ledger with `hosts` is judged by a group with a run on one of them; one
+  with `tags`, by a group with a run that selected its cases. Otherwise the gate notes that it did
+  not judge it, and the report's table says why.
+
 ## [0.11.5] - 2026-12-11
 
 - **`mtest ci coverage` judges the programs the request selects.** It took `--program`,

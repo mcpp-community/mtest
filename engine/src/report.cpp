@@ -283,6 +283,11 @@ void ledgers_section(std::string& md, const store& s, const run_record& r,
                               l.value("error", ""));
             continue;
         }
+        if (l.contains("unjudged")) {
+            md += std::format("| {} | {} | - | - | - | {} |\n", l.value("ledger", ""),
+                              l.value("evidence", ""), l.value("unjudged", ""));
+            continue;
+        }
         md += std::format("| {} | {} | {} | {} | {} | {} |\n", l.value("ledger", ""),
                           l.value("evidence", ""), l.value("requirements", 0), l.value("met", 0),
                           l["waived"].size(), l["missing"].size());

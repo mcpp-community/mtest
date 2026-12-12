@@ -319,6 +319,63 @@ int main() {
             auto excused = json_of(mtest(root, {"gate", "--set", "full", "--json"}));
             expect(excused["pass"].get<bool>()) << excused.dump();
         };
+    "a group's gate is its runs' together, a shared reason said once"_test[kind::e2e] = [] {
+        auto root = project({{"mtest.toml", "[programs.b]\ncommand = [\"bash\", "
+                                            "\"b.sh\"]\n[ledger.spec]\nfile = \"reqs.txt\"\n"},
+                             {"reqs.txt", "R1\nR2\n"},
+                             {"b.sh", script({"a:ok --clause R1"})}});
+        (void)mtest(root, {"run", "--group", "g9"});
+        (void)mtest(root, {"run", "--group", "g9"});
+        auto missing = mtest(root, {"gate", "--group", "g9", "--set", "full", "--json"});
+        expect(eq(missing.status, 1)) << missing.out;
+        auto j = json_of(missing);
+        expect(eq(j["runs"].size(), std::size_t{2})) << j.dump();
+        expect(eq(j["reasons"].size(), std::size_t{1}))
+            << "the ledger's reason, once: " << j.dump();
+        expect(contains(j.dump(), "R2 has no passing case")) << j.dump();
+        // The other run of the group meets it: a requirement is met by a passing case of the group.
+        (void)mcpplibs::os::fs::write(root / "b.sh",
+                                      script({"a:ok --clause R1", "b:ok --clause R2"}));
+        (void)mtest(root, {"run", "--group", "g9"});
+        auto met = mtest(root, {"gate", "--group", "g9", "--set", "full", "--json"});
+        expect(eq(met.status, 0)) << met.out;
+        expect(eq(json_of(met)["runs"].size(), std::size_t{3}));
+        expect(eq(mtest(root, {"gate", "--group", "nobody", "--json"}).status, 2))
+            << "no run of that group";
+    };
+    "a ledger states the hosts and the tags its evidence is on; others leave it unjudged"_test
+        [kind::e2e] = [] {
+            auto root = project(
+                {{"mtest.toml", "[programs.b]\ncommand = [\"bash\", \"b.sh\"]\ntags = [\"os\"]\n"
+                                "[ledger.windows]\nfile = \"win.txt\"\nhosts = [\"windows\"]\n"
+                                "[ledger.os]\nfile = \"os.txt\"\ntags = [\"os\"]\n"},
+                 {"win.txt", "W1\n"},
+                 {"os.txt", "O1\n"},
+                 {"b.sh", script({"a:ok"})}});
+            const auto run_on = [&](std::string host, std::vector<std::string> args) {
+                args.insert(args.begin(), {e2e::program("mtest"), "run", "--group"});
+                return e2e::run({.argv = args,
+                                 .cwd = root,
+                                 .env = {{"MTEST_HOST", host},
+                                         {"MTEST_BUDGET", std::nullopt},
+                                         {"MTEST_BUDGET_HELD", std::nullopt}},
+                                 .timeout = std::chrono::seconds{120}});
+            };
+            // On linux, with the cases tagged `os` left out: neither ledger is judged, both said.
+            (void)run_on("linux", {"g1", "--exclude-tag", "os"});
+            auto out = json_of(mtest(root, {"gate", "--group", "g1", "--set", "full", "--json"}));
+            expect(out["pass"].get<bool>()) << out.dump();
+            expect(contains(out.dump(), "judged on windows; these runs were on linux"))
+                << out.dump();
+            expect(contains(out.dump(), "met by the cases tagged os, which these runs left out"))
+                << out.dump();
+            // On windows with every case: both are judged, and neither is met.
+            (void)run_on("windows", {"g2"});
+            auto in = json_of(mtest(root, {"gate", "--group", "g2", "--set", "full", "--json"}));
+            expect(!in["pass"].get<bool>()) << in.dump();
+            expect(contains(in.dump(), "W1 has no passing case")) << in.dump();
+            expect(contains(in.dump(), "O1 has no passing case")) << in.dump();
+        };
     "a program is told the run's budget and the slot held for it"_test[kind::e2e] = [] {
         auto root = project(
             {{"mtest.toml", "[programs.b]\ncommand = [\"bash\", \"b.sh\"]\n"},

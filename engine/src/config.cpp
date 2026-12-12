@@ -502,12 +502,14 @@ std::expected<config, std::string> load_config(const std::filesystem::path& dir)
             if (!lt)
                 return std::unexpected(std::format("ledger.{} must be a table", name.str()));
             const auto where = std::format("ledger.{}", name.str());
-            known(*lt, where, {"file", "command", "evidence", "waiver"}, c);
+            known(*lt, where, {"file", "command", "evidence", "waiver", "hosts", "tags"}, c);
             ledger_spec l;
             l.name = std::string(name.str());
             if (auto f = (*lt)["file"].value<std::string>())
                 l.file = os::fs::from_utf8(*f);
             l.command = strings((*lt)["command"]);
+            l.hosts = strings((*lt)["hosts"]);
+            l.tags = strings((*lt)["tags"]);
             l.evidence = (*lt)["evidence"].value_or(std::string("clauses"));
             if (l.evidence != "clauses" && l.evidence != "exercised")
                 return std::unexpected(

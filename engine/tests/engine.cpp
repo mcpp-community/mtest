@@ -343,6 +343,39 @@ int main() {
         expect(eq(mtest(root, {"gate", "--group", "nobody", "--json"}).status, 2))
             << "no run of that group";
     };
+    "a ledger states the hosts and the tags its evidence is on; others leave it unjudged"_test
+        [kind::e2e] = [] {
+            auto root = project(
+                {{"mtest.toml", "[programs.b]\ncommand = [\"bash\", \"b.sh\"]\ntags = [\"os\"]\n"
+                                "[ledger.windows]\nfile = \"win.txt\"\nhosts = [\"windows\"]\n"
+                                "[ledger.os]\nfile = \"os.txt\"\ntags = [\"os\"]\n"},
+                 {"win.txt", "W1\n"},
+                 {"os.txt", "O1\n"},
+                 {"b.sh", script({"a:ok"})}});
+            const auto run_on = [&](std::string host, std::vector<std::string> args) {
+                args.insert(args.begin(), {e2e::program("mtest"), "run", "--group"});
+                return e2e::run({.argv = args,
+                                 .cwd = root,
+                                 .env = {{"MTEST_HOST", host},
+                                         {"MTEST_BUDGET", std::nullopt},
+                                         {"MTEST_BUDGET_HELD", std::nullopt}},
+                                 .timeout = std::chrono::seconds{120}});
+            };
+            // On linux, with the cases tagged `os` left out: neither ledger is judged, both said.
+            (void)run_on("linux", {"g1", "--exclude-tag", "os"});
+            auto out = json_of(mtest(root, {"gate", "--group", "g1", "--set", "full", "--json"}));
+            expect(out["pass"].get<bool>()) << out.dump();
+            expect(contains(out.dump(), "judged on windows; these runs were on linux"))
+                << out.dump();
+            expect(contains(out.dump(), "met by the cases tagged os, which these runs left out"))
+                << out.dump();
+            // On windows with every case: both are judged, and neither is met.
+            (void)run_on("windows", {"g2"});
+            auto in = json_of(mtest(root, {"gate", "--group", "g2", "--set", "full", "--json"}));
+            expect(!in["pass"].get<bool>()) << in.dump();
+            expect(contains(in.dump(), "W1 has no passing case")) << in.dump();
+            expect(contains(in.dump(), "O1 has no passing case")) << in.dump();
+        };
     "a program is told the run's budget and the slot held for it"_test[kind::e2e] = [] {
         auto root = project(
             {{"mtest.toml", "[programs.b]\ncommand = [\"bash\", \"b.sh\"]\n"},

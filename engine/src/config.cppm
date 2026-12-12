@@ -171,6 +171,10 @@ struct ledger_spec {
     std::vector<std::string> command;  // `${NAME}` is the variable's value
     std::string evidence = "clauses";
     std::vector<waiver> waivers;
+    // Where its evidence is (0.11.6): the hosts whose runs meet it, the tags of the cases that do.
+    // A group with no run on one of the hosts, or whose runs all left out its tags, does not
+    // judge it.
+    std::vector<std::string> hosts, tags;
 };
 
 struct config {

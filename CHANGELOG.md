@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.11.7] - 2026-12-22
+
+- **A failed run in a page ends with its status.** A program linked with Emscripten's Asyncify whose
+  case waits (a promise, a sleep) leaves `main` and enters it again; what `main` then returns
+  reaches nobody, and the program ended with status 0 whatever failed. `mtest/main` ends by `exit`,
+  and so do the adapters' programs. A program with a `main` of its own writes the same:
+  `std::exit(mcpplibs::mtest::run(argc, argv));`.
+
 ## [0.11.6] - 2026-12-12
 
 - **`mtest gate --group G`: a group's gate.** The jobs of one CI run are one group (`--group`,

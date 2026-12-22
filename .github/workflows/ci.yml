@@ -182,7 +182,8 @@ jobs:
         run: |
           set -euo pipefail
           version=$(sed -n 's/^version *= *"\(.*\)"/\1/p' engine/mcpp.toml | head -1)
-          mcpp pack mtest -p mtest.mtest --target openkal --mode self-contained --systems all --pkg-format tar,okb -o target/dist/
+          # The four systems of a release: the platform's launcher for Windows on Arm does not link yet.
+          mcpp pack mtest -p mtest.mtest --target openkal --mode self-contained --systems linux-x86_64,linux-aarch64,macos-aarch64,windows-x86_64 --pkg-format tar,okb -o target/dist/
           package="mtest-$version-openkal-bundle-all"
           mkdir -p dist unpacked
           cp "target/dist/$package.tar.gz" "target/dist/mtest-$version.okb" dist/

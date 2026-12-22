@@ -2,7 +2,7 @@
 # run ends with a status other than 0. Not a member of the workspace: its test is meant to fail.
 [package]
 name    = "web_exit"
-version = "0.0.0"
+version = "0.11.7"
 
 [targets.web_exit]
 kind = "lib"

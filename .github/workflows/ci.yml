@@ -123,6 +123,13 @@ jobs:
           set -euo pipefail
           mcpp test -p mcpplibs.mtest --target wasm32-emscripten bounds
           mcpp test -p mcpplibs.mtest --target wasm32-emscripten allocations
+      # 0.11.6 and earlier ended such a program with status 0.
+      - name: A failure after a wait ends the run with its status
+        run: |
+          set -euo pipefail
+          cd conformance/web_exit
+          if mcpp test --target wasm32-emscripten --profile release > run.log 2>&1; then cat run.log; echo "a failed case, and the run ended well"; exit 1; fi
+          grep -q "a case that waits, then fails" run.log || { cat run.log; exit 1; }
 
   # As it is released: ok images, run by okrun on each system of each architecture.
   images:

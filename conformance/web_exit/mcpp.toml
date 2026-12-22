@@ -1,0 +1,17 @@
+# A case that waits and then fails, in a program linked with Asyncify: CI's web job holds that the
+# run ends with a status other than 0. Not a member of the workspace: its test is meant to fail.
+[package]
+name    = "web_exit"
+version = "0.0.0"
+
+[targets.web_exit]
+kind = "lib"
+
+[build]
+sources = ["src/*.cppm"]
+
+[target.'cfg(os = "emscripten")'.build]
+ldflags = ["-sASYNCIFY=1", "-sASYNCIFY_STACK_SIZE=1048576"]
+
+[dev-dependencies]
+mcpplibs.mtest = { path = "../../lib" }

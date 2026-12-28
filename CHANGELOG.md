@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.8] - 2026-12-28
+
+- **The library and its two adapters state their sheet.** `[package] agent_skill_doc` names the guide
+  that `mcpp test --guide` names, so `mcpp info mcpplibs.mtest --agent-skill-doc`, and
+  `mcpp --agent-skill-doc mcpplibs.mtest` with mcpp 2026.12.28.1, print how to write a test instead
+  of the repository's README. The guide is one file; nothing is written twice.
+
 ## [0.11.7] - 2026-12-22
 
 - **A failed run in a page ends with its status.** A program linked with Emscripten's Asyncify whose
